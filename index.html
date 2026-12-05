@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>DEMON ULTIMATE NIGHTMARE CHESS | ABYSS PROTOCOL</title>
+<style>
+:root{--board:#b77a24;--line:#160f20;--cell:min(9.7vw,66px);--void:#100d19;--panel:#1d1729;--gold:#d9ad59;--crimson:#8d2438;--text:#eee7dc}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#30213d 0%,#100d19 62%);color:var(--text);font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;padding:20px}
+main{max-width:760px;margin:auto}.top{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}h1{font-size:clamp(22px,5vw,32px);margin:0}.sub{color:#c9c1b2;font-size:13px;margin-top:5px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:16px;margin-top:20px;align-items:start}
+.board-wrap{background:linear-gradient(145deg,#d6a34c,#81551f);padding:10px;border:1px solid var(--gold);box-shadow:0 0 0 1px #6f4a27,0 10px 35px #000b,0 0 24px #9b6b2c55}
+.board{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));grid-template-rows:repeat(9,minmax(0,1fr));width:100%;aspect-ratio:1;border:2px solid var(--line);background:var(--board);min-height:0}
+.axis-top,.axis-bottom{color:#17120b;font-weight:800;font-size:clamp(12px,2.8vw,20px);line-height:1.15}
+.axis-left{color:#17120b;font-weight:800;font-size:clamp(17px,3.8vw,26px);line-height:1.15}
+.axis-top,.axis-bottom{display:grid;grid-template-columns:repeat(9,1fr);text-align:center;gap:0}.axis-top{margin-bottom:5px}.axis-bottom{margin-top:5px}.axis-left{display:grid;grid-template-rows:repeat(9,minmax(0,1fr));align-items:center;justify-items:center;text-align:center;letter-spacing:0;height:var(--board-height, 100%)}
+.axis-left ruby{font-size:inherit}
+ruby rt{font-size:.48em;font-weight:600}.board-frame{display:grid;grid-template-columns:38px minmax(0,1fr);gap:5px;align-items:start}.board-column{min-width:0}
+.cell{border:1px solid var(--line);display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;position:relative;color:#17120b;font-size:clamp(11px,2.8vw,23px);cursor:pointer;user-select:none}
+.cell.player{box-shadow:inset 0 0 0 1px #6b4a12}.cell.enemy{box-shadow:inset 0 0 0 2px #9b2525}.cell.selected{outline:4px solid #fff;outline-offset:-5px;background:#ffd46f}.cell.move-target{background:#9e1834!important;box-shadow:inset 0 0 0 2px #8b0000}.cell.move-target:after{content:"";position:absolute;inset:0;background:#a51d3a;opacity:.72;pointer-events:none}.cell.move-target .piece{z-index:2}.cell .coord{position:absolute;left:3px;top:2px;font:9px/1 system-ui;color:#55390b;opacity:.65}.cell .piece{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;width:82%;height:94%;padding:5px 2px 3px;background:#17120b;clip-path:polygon(50% 0,100% 19%,100% 100%,0 100%,0 19%);font-weight:700;writing-mode:vertical-rl;letter-spacing:.06em;line-height:1.05;font-size:clamp(10px,2.35vw,19px);}
+.cell.enemy .piece{transform:rotate(180deg)}
+.cell.enemy .piece-label{background:#f4d6d6;color:#541313}.cell.player .piece-label{background:#fff0c8;color:#17120b}.cell .piece-label{display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:3px 1px 1px;background:var(--board);color:#17120b;clip-path:polygon(50% 0,100% 19%,100% 100%,0 100%,0 19%);white-space:nowrap;}.cell.enemy .pulse{background:#8b1717}.cell .pulse{position:absolute;right:3px;bottom:2px;font:10px system-ui;background:#17120b;color:white;border-radius:9px;padding:1px 5px;z-index:3}.cell.catharsis{animation:catharsisFlash .45s ease}.cell.disabled-piece{filter:brightness(.28) grayscale(1)}.status-count{position:absolute;left:2px;bottom:2px;background:#111;color:#fff;border:1px solid #aaa;border-radius:8px;padding:0 4px;font:10px system-ui;z-index:4}@keyframes catharsisFlash{0%{background:#fff}100%{background:transparent}}
+aside{background:linear-gradient(160deg,#282036,#171321);border:1px solid #66513b;padding:14px;border-radius:8px}aside h2{font-size:16px;margin:0 0 12px} .readout{font-size:14px;line-height:1.8;color:#e8dfcf}.readout strong{color:#fff}.hint{font-size:12px;color:#aaa;margin-top:12px;line-height:1.6}button{width:100%;padding:10px;margin-top:12px;background:linear-gradient(135deg,#d9ad59,#8e642d);border:0;border-radius:5px;font-weight:700;cursor:pointer;color:#17120b}button.secondary{background:linear-gradient(135deg,#51445f,#292235);color:#f5eede;border:1px solid #76617f}
+@media(max-width:620px){body{padding:12px}.layout{grid-template-columns:1fr}.board-wrap{padding:6px}aside{display:grid;grid-template-columns:1fr 1fr;gap:8px}aside h2,.hint,button{grid-column:1/-1}.readout{font-size:13px}}
+
+.formation-picker{margin-top:18px;background:#262626;border:1px solid #444;border-radius:8px;padding:14px}.formation-picker h2{margin:0 0 6px;font-size:18px}.formation-picker p{margin:0 0 12px;color:#bbb;font-size:13px}.formation-options{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.formation-card{display:flex;flex-direction:column;gap:7px;text-align:left;background:#343434;color:#f5f1e8;border:1px solid #666;padding:12px;border-radius:6px;cursor:pointer}.formation-card strong{font-size:15px}.formation-card .type{color:#ffc65a;font-weight:700}.formation-card span:last-child{font-size:12px;line-height:1.5;color:#ddd}.formation-card.active{border:2px solid #e9a21c;background:#493719}.formation-description{margin-top:12px;font-size:13px;line-height:1.6;color:#ddd}
+@media(max-width:620px){.formation-options{grid-template-columns:1fr}}
+
+/* Mobile / touch adaptation */
+html{ -webkit-text-size-adjust:100%; }
+body{ min-width:0; }
+button,select,.cell{ touch-action:manipulation; }
+.cell{ -webkit-tap-highlight-color:transparent; }
+@media(max-width:620px){
+ body{padding:8px;padding-bottom:calc(12px + env(safe-area-inset-bottom));}
+ main{width:100%;max-width:100%;}
+ .top{align-items:flex-start;gap:5px;}
+ .top>div:last-child{font-size:10px;}
+ .layout{grid-template-columns:minmax(0,1fr);gap:10px;margin-top:12px;}
+ .board-wrap{padding:4px;width:100%;}
+ .board-frame{grid-template-columns:25px minmax(0,1fr);gap:3px;}
+ .axis-top,.axis-bottom{font-size:clamp(9px,2.4vw,13px);}
+ .axis-left{font-size:clamp(13px,3.4vw,18px);}
+ .cell{font-size:clamp(9px,2.5vw,15px);}
+ .cell .piece{font-size:clamp(9px,2.25vw,14px);padding:3px 1px 2px;width:88%;}
+ .cell .coord{font-size:7px;left:1px;top:1px;}
+ .cell .pulse{font-size:8px;right:1px;bottom:1px;padding:0 3px;}
+ .status-count{font-size:8px;left:1px;bottom:1px;padding:0 2px;}
+ aside{display:block;padding:11px;}
+ aside h2{margin-top:12px!important;}
+ .readout{font-size:13px;overflow-wrap:anywhere;}
+ button{min-height:44px;padding:11px;margin-top:8px;font-size:14px;}
+ select{min-height:44px;font-size:16px;}
+ .formation-picker{padding:11px;margin-top:12px;}
+ .formation-options{grid-template-columns:1fr;}
+ .formation-card{min-height:76px;}
+}
+@media(max-width:380px){
+ .board-frame{grid-template-columns:21px minmax(0,1fr);gap:2px;}
+ .board-wrap{padding:3px;}
+ .cell .piece{font-size:8px;}
+ .axis-top,.axis-bottom{font-size:8px;}
+ .axis-left{font-size:12px;}
+}
+@media(orientation:landscape) and (max-height:520px) and (min-width:621px){
+ body{padding:8px;}
+ main{max-width:100%;}
+ .layout{grid-template-columns:minmax(0,1fr) 230px;gap:10px;margin-top:10px;}
+ .board-wrap{max-width:min( calc(100vh - 105px), 100% );margin:auto;}
+ aside{max-height:calc(100vh - 90px);overflow:auto;}
+}
+
+@media(max-width:620px){
+ body{padding:8px;}
+ .board-frame{grid-template-columns:22px minmax(0,1fr);gap:2px;}
+ .board-wrap{width:100%;padding:4px;}
+ .board{width:100%;height:auto;aspect-ratio:1;min-height:0;}
+ .cell .piece{font-size:clamp(8px,2.15vw,13px);padding:2px 1px;width:90%;}
+ .cell .pulse{font-size:7px;right:0;bottom:0;padding:0 2px;}
+}
+</style></head>
+<body><main>
+<div class="top"><div><h1>DEMON ULTIMATE NIGHTMARE CHESS</h1><div class="sub">ABYSS PROTOCOL　/　DESTINY PIECE ARCHIVE</div></div><div class="sub">THEATER OF ABYSS　｜　TACTICAL SIMULATION</div></div>
+<section class="formation-picker" aria-label="対局初期配置">
+<h2>◆ マイユニヴァース選定 ◆</h2>
+<p>己のマイユニヴァースを選択せよ。敵陣の構成は開戦ごとに再構築される。</p>
+<label for="playerFormation" style="display:block;font-size:13px;font-weight:700;margin:8px 0 5px">己のマイユニヴァース</label>
+<select id="playerFormation" style="width:100%;padding:10px;background:#171717;color:#fff;border:1px solid #777;border-radius:5px">
+<option value="sanctuary">アルティメットサンクチュアリ（バランス型）</option>
+<option value="nightmare">ナイトメアギャラクシー（防御型）</option>
+<option value="demon">デーモンディメンション（攻撃型）</option>
+</select>
+<div id="formationDescription" class="formation-description">配置を準備しています。</div>
+<button id="newGame">敵陣を再構築</button>
+</section>
+<div class="layout"><div class="board-wrap"><div class="axis-top" id="topAxis"></div><div class="board-frame"><div class="axis-left" id="leftAxis"></div><div class="board-column"><div class="board" id="board" aria-label="9行9列のアビス盤"></div><div class="axis-bottom" id="bottomAxis"></div></div></div></div>
+<aside><h2>◆ 戦況観測 ◆</h2><div class="readout" id="battleStatus">プレイヤーのパニッシュメントフェイズ</div><div class="readout" id="battleLog" style="margin-top:8px;font-size:12px"></div><h2 style="margin-top:18px">◆ ABYSS SCAN ◆</h2><div class="readout" id="info">アビスを選択してください。</div><div class="hint">ディスティニーピースを選択せよ。ディストーション可能なアビスが深紅に点灯する。</div><button id="undo" class="secondary" type="button">一手戻る</button><button id="clear" class="secondary">選択を解除</button>
+<h2 style="margin-top:18px">◆ DESTINY PIECE ARCHIVE ◆</h2><select id="pieceSelect" style="width:100%;padding:9px;background:#171717;color:#fff;border:1px solid #666;border-radius:4px"><option value="">ピースを選択</option></select><div class="readout" id="pieceInfo" style="margin-top:10px">ピースを選択すると、ルールブック由来のデータを表示します。</div></aside></div>
+</main>
+<script>
+const SIZE=9, board=document.getElementById('board'), info=document.getElementById('info');
+const rowNames=['臨','兵','闘','者','皆','陣','列','在','前'];
+const colNames=['朱雀','玄武','白虎','勾陳','帝久','文王','三台','玉女','青龍'];
+let selected=null, moveTargets=[], selectedPiece=null;
+const pieceEffects=new Map(); let knightStepUsed={player:false,enemy:false}; let pendingExtraMove=null;
+let activeTeam='player', phase='punishment', turnNumber=1, battleBusy=false, gameOver=false;
+let lastBoardSignature='', sameBoardTurns=0, lastDistortionTeam=null;
+const undoHistory=[]; let restoringSnapshot=false;
+const disabledSkills={player:{},enemy:{}};
+const rowReadings=['りん','ぴょう','とう','しゃ','かい','じん','れつ','ざい','ぜん'];
+const colReadings=['すざく','げんぶ','びゃっこ','こうちん','ていきゅう','ぶんおう','さんたい','ぎょくじょ','せいりゅう'];
+// ルールブックから抽出したディスティニーピース基本データ
+const destinyPieces=[
+{name:'悪魔の心臓（デーモンコア）',short:'闇核',role:'サクリファイスの心臓。',move:'どこのアビスにもディストーションできる。',pulse:3,catastrophe:'なし',void:'悪魔の幻覚（デーモンズイリュージョン）：望みのアビスに移動する。'},
+{name:'永遠の不死像（エターナルガーゴイル）',short:'永遠',role:'デーモンコアを守るガーディアン。',move:'移動できない。',pulse:5,catastrophe:'なし',void:'終末の光（トワイライトフラッシュ）：ディスティニーピースを2ターン動けなくする。'},
+{name:'悪夢の竜騎兵（ナイトメアドラグーン）',short:'騎兵',role:'',move:'扇形に前後2アビス移動できる。',pulse:1,catastrophe:'闇夜の歩法（ダークナイトステップ）：スキル使用後、もう一度ディストーションできる。',void:'天への道連れ（ヘブンズコンパニオン）：相手のパルスを1減らす。'},
+{name:'双星の双子（ツインオブ・ザ・ツインズ）',short:'双子',role:'チップ（左）とデール（右）の2人組。頭を串刺しにされているため、2人同時に動かねばならない。',move:'2人同時に動き、アビスを2つ使用する。',pulse:2,catastrophe:'地獄の双鬼（ヘルツインズ）：通常攻撃に追加して相手のパルスを1減らす。',void:'殺人中毒者（ブラッド・ブラッド）：カタストロフィスキルを2ターン使えなくする。'},
+{name:'亡き者（ノワール）',short:'亡者',role:'謎の焼死体。',move:'前にしか移動できない。',pulse:1,catastrophe:'亡者の手（ノワールハンド）：必ずカタルシスする。',void:'亡者の脚（ノワールレッグ）：相手は3ターン、ノワールと同じ動き方しかできなくなる。'},
+{name:'サイドステップ田中さん',short:'田中',role:'',move:'横移動しかできない。',pulse:5,catastrophe:'田中さんガード：列の一番相手側のアビスにディスティニーピースを戻す。',void:'田中さんガード：列の一番相手側のアビスにディスティニーピースを戻す。'},
+{name:'海に沈む炎獄龍（アトランティックボルケーノドラゴン）',short:'獄龍',role:'',move:'縦・横・斜めに、それぞれ3アビスずつ移動できる。',pulse:1,catastrophe:'幻の都市（アトランティス）：相手の全駒を1つ後ろに下げる。',void:'海底火山（サブマリンファイアー）：相手の駒のパルスを自分のパルスと同じにする。'},
+{name:'略奪する大蛇（マローダースネイク）',short:'大蛇',role:'全長10m。丸呑みせず、縛り上げて部位を噛み砕く。',move:'前後・斜めに交互に進める。',pulse:1,catastrophe:'愛の略奪（ラブマローダー）：相手のパルスを1奪い、自分のパルスにする。',void:'忠誠略奪（バッド・ユア・サーヴァント）：相手駒がリベリオン済みなら、その駒を自分の駒としてその場でリベリオンする。'},
+{name:'現代の必需品（スティーブ・ジョブズ）',short:'携帯',role:'',move:'前後2アビス、左右1アビス。斜めと前後の長方形に動ける。ただし1つのアビスにつき5回までしかディストーションできない（通信制限）。',pulse:16,catastrophe:'悪魔の更新（ソフトウェアアップデート）：相手の指定した駒を好きなアビスに動かせる。',void:'知の果実（アイヒョン）：自分のジョブズのどれか1つを好きに動かせる。ただし相手がAndroid勢なら使用不可。'}
+];
+
+// 添付された3枚の初期配置図をそのまま9×9座標へ転記。r=0が上端、r=8が下端。
+const formations={
+ sanctuary:{name:'アルティメットサンクチュアリ',type:'バランス型',description:'後方2段に携帯・騎兵・大蛇・獄龍を配置し、最奥中央に闇核、その両隣に永遠を置く布陣です。',pieces:[
+ [6,0,'携帯'],[6,1,'携帯'],[6,2,'騎兵'],[6,3,'大蛇'],[6,5,'獄龍'],[6,6,'騎兵'],[6,7,'携帯'],[6,8,'携帯'],[7,1,'田中'],[7,7,'田中'],[8,0,'亡者'],[8,1,'双'],[8,2,'子'],[8,3,'永遠'],[8,4,'闇核'],[8,5,'永遠'],[8,6,'双'],[8,7,'子'],[8,8,'亡者']]},
+ nightmare:{name:'ナイトメアギャラクシー',type:'防御型',description:'携帯を左右端と後方列に分散し、亡者・田中さんを内側に配置。最奥中央の闇核を永遠で守る布陣です。',pieces:[
+ [5,0,'携帯'],[5,8,'携帯'],[6,1,'携帯'],[6,2,'騎兵'],[6,3,'大蛇'],[6,5,'獄龍'],[6,6,'騎兵'],[6,7,'携帯'],[7,2,'田中'],[7,3,'亡者'],[7,5,'亡者'],[7,6,'田中'],[8,1,'双'],[8,2,'子'],[8,3,'永遠'],[8,4,'闇核'],[8,5,'永遠'],[8,6,'双'],[8,7,'子']]},
+ demon:{name:'デーモンディメンション',type:'攻撃型',description:'画像の初期配置を転記。前列に携帯・亡者・大蛇・騎兵・獄龍・亡者・携帯、中央列に携帯・双子・騎兵・双子・携帯、後列に田中さん・永遠・闇核・永遠・田中さんを配置。',pieces:[
+ [5,0,'携帯'],[5,2,'亡者'],[5,3,'大蛇'],[5,4,'騎兵'],[5,5,'獄龍'],[5,6,'亡者'],[5,8,'携帯'],[6,1,'携帯'],[6,2,'双'],[6,3,'子'],[6,4,'騎兵'],[6,5,'双'],[6,6,'子'],[6,7,'携帯'],[7,2,'田中'],[7,3,'永遠'],[7,5,'永遠'],[7,6,'田中'],[8,4,'闇核']]}
+};
+const pieceNamesByShort={'闇核':'悪魔の心臓（デーモンコア）','永遠':'永遠の不死像（エターナルガーゴイル）','騎兵':'悪夢の竜騎兵（ナイトメアドラグーン）','双':'双星の双子（ツインオブ・ザ・ツインズ）','子':'双星の双子（ツインオブ・ザ・ツインズ）','亡者':'亡き者（ノワール）','田中':'サイドステップ田中さん','獄龍':'海に沈む炎獄龍（アトランティックボルケーノドラゴン）','大蛇':'略奪する大蛇（マローダースネイク）','携帯':'現代の必需品（スティーブ・ジョブズ）'};
+function clearMoveTargets(){
+ moveTargets.forEach(cell=>cell.classList.remove('move-target'));
+ moveTargets=[];
+}
+function clearSelection(){
+ clearMoveTargets();
+ if(selected)selected.classList.remove('selected');
+ selected=null;selectedPiece=null;
+}
+function cellAt(r,c){return r>=0&&r<SIZE&&c>=0&&c<SIZE?board.querySelector(`.cell[data-row="${r}"][data-col="${c}"]`):null;}
+function addTarget(list,r,c){
+ const cell=cellAt(r,c), origin=selectedPiece;
+ if(cell&&(!cell.dataset.piece||(origin&&cell.dataset.team!==origin.dataset.team))&&!list.includes(cell))list.push(cell);
+}
+function twinPartner(r,c){
+ const here=cellAt(r,c), label=here?.dataset.piece;
+ if(label!=='双'&&label!=='子')return null;
+ const group=here.dataset.group;
+ if(group){const other=[...board.querySelectorAll('.cell')].find(x=>x!==here&&x.dataset.group===group&&x.dataset.piece);if(other)return other;}
+ const otherLabel=label==='双'?'子':'双';
+ for(const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1]]){const other=cellAt(r+dr,c+dc);if(other?.dataset.piece===otherLabel)return other;}
+ return null;
+}
+function getMoveTargets(r,c,label){
+ const targets=[],origin=cellAt(r,c),fx=origin?getEffects(origin):{mode:0};
+ // ノワールレッグ中は駒固有の移動を置き換え、亡者と同じく前方1アビスのみ。
+ if(fx.mode==='noir'){
+  if(label==='双'||label==='子'){
+   const partner=twinPartner(r,c);if(!partner)return targets;
+   const dr=origin.dataset.team==='player'?-1:1;
+   const a=cellAt(r+dr,c),b=cellAt(+partner.dataset.row+dr,+partner.dataset.col);
+   if(a&&b&&!a.dataset.piece&&!b.dataset.piece)targets.push(b);
+   return targets;
+  }
+  addTarget(targets,r+(origin?.dataset.team==='enemy'?1:-1),c);return targets;
+ }
+ if(label==='闇核'){
+  // 闇核は任意のブランクアビスへ移動できるが、攻撃はできない。
+  for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){const cell=cellAt(y,x);if(cell&&!cell.dataset.piece)targets.push(cell);}
+ }else if(label==='永遠')return targets;
+ else if(label==='騎兵'){
+  for(const d of [-1,1]){addTarget(targets,r+d,c);for(let dx=-1;dx<=1;dx++)addTarget(targets,r+2*d,c+dx);}
+ }else if(label==='双'||label==='子'){
+  const partner=twinPartner(r,c);if(partner){const dr=+partner.dataset.row-r,dc=+partner.dataset.col-c;addTarget(targets,r-dc,c+dr);addTarget(targets,r+dc,c-dr);}
+ }else if(label==='亡者')addTarget(targets,r+(origin?.dataset.team==='enemy'?1:-1),c);
+ else if(label==='田中'){for(let x=0;x<SIZE;x++)if(x!==c)addTarget(targets,r,x);}
+ else if(label==='獄龍'){
+  for(const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]])for(let n=1;n<=3;n++){const t=cellAt(r+dr*n,c+dc*n);if(!t)break;if(t.dataset.piece){if(t.dataset.team!==origin.dataset.team)targets.push(t);break;}targets.push(t);}
+ }else if(label==='大蛇'){
+  for(const [dr,dc] of [[-1,-1],[-1,1],[-2,0],[-3,-1],[-3,1],[1,-1],[1,1],[2,0],[3,-1],[3,1]])addTarget(targets,r+dr,c+dc);
+ }else if(label==='携帯'){
+  for(let dr=-2;dr<=2;dr++)for(let dc=-1;dc<=1;dc++)if(dr!==0||dc!==0)addTarget(targets,r+dr,c+dc);
+ }
+ return targets;
+}
+function selectPiece(cell){
+ clearSelection();
+ selected=cell;selected.classList.add('selected');selectedPiece=cell;
+ const r=+cell.dataset.row,c=+cell.dataset.col;
+ moveTargets=getMoveTargets(r,c,cell.dataset.piece);
+ moveTargets.forEach(t=>t.classList.add('move-target'));
+ showPieceInfo(cell);
+}
+function effectKey(cell){return cell?.dataset?.group||cell?.dataset?.uid||`${cell?.dataset?.team}:${cell?.dataset?.row}:${cell?.dataset?.col}`;}
+function getEffects(cell){return pieceEffects.get(effectKey(cell))||{move:0,catastrophe:0,mode:0};}
+function isDisabled(cell,type){const e=getEffects(cell);return type==='move'?e.move>0:type==='catastrophe'?e.catastrophe>0:false;}
+function setEffect(cell,type,count,mode){const key=effectKey(cell),e={...getEffects(cell),[type]:count,fresh:true};if(mode)e.mode=mode;pieceEffects.set(key,e);groupCells(cell).forEach(p=>paintStatus(p));}
+function paintStatus(cell){if(!cell?.dataset.piece)return;const e=getEffects(cell);cell.classList.toggle('disabled-piece',e.move>0||e.catastrophe>0||e.mode>0);let badge=cell.querySelector('.status-count');if(!badge){badge=document.createElement('span');badge.className='status-count';cell.append(badge);}const vals=[e.move?`移${e.move}`:'',e.catastrophe?`攻${e.catastrophe}`:'',e.mode?`脚${e.mode}`:''].filter(Boolean);badge.textContent=vals.join('/');badge.style.display=vals.length?'':'none';}
+function tickEffects(team){const seen=new Set();board.querySelectorAll('.cell').forEach(cell=>{if(!cell.dataset.piece||cell.dataset.team!==team)return;const key=effectKey(cell);if(seen.has(key))return;seen.add(key);const e=pieceEffects.get(key);if(!e)return;if(e.fresh){e.fresh=false;pieceEffects.set(key,e);groupCells(cell).forEach(p=>paintStatus(p));return;}['move','catastrophe','mode'].forEach(k=>{if(e[k]>0)e[k]--;});if(!e.move&&!e.catastrophe&&!e.mode)pieceEffects.delete(key);else pieceEffects.set(key,e);groupCells(cell).forEach(p=>paintStatus(p));});}
+function chooseBlank(promptText,callback){const blanks=[...board.querySelectorAll('.cell')].filter(x=>!x.dataset.piece);if(!blanks.length){logBattle('移動可能なブランクアビスがありません。');callback(null);return;}info.innerHTML=promptText+'<br>移動先のブランクアビスを選択してください。';blanks.forEach(x=>x.classList.add('move-target'));const handler=e=>{const cell=e.currentTarget;if(cell.dataset.piece)return;blanks.forEach(b=>{b.classList.remove('move-target');b.removeEventListener('click',handler);});callback(cell);};blanks.forEach(b=>b.addEventListener('click',handler,{once:true}));}
+function transferPiece(from,to){if(!from?.dataset.piece||!to||to.dataset.piece)return false;const team=from.dataset.team;to.dataset.piece=from.dataset.piece;to.dataset.team=team;to.dataset.pulse=from.dataset.pulse;to.dataset.group=from.dataset.group;to.dataset.rebel=from.dataset.rebel;to.dataset.uid=from.dataset.uid;to.classList.remove('player','enemy');to.classList.add(team);to.innerHTML=from.innerHTML;['piece','team','pulse','group','rebel','uid'].forEach(k=>delete from.dataset[k]);from.innerHTML='';from.classList.remove('player','enemy','disabled-piece');return true;}
+function resolveAttackAftermath(attacker,defender,label,team){
+ // デーモンズイリュージョンはソフトウェアアップデートより優先。
+ if(defender?.dataset.piece==='闇核'){
+  const coreTeam=defender.dataset.team;
+  const finishIllusion=dest=>{
+   if(dest)transferPiece(defender,dest);
+   logBattle('悪魔の幻覚が完了。攻撃側のターンを終了します。');
+   finishAction(team);
+   renderBattleStatus();
+  };
+  if(coreTeam==='enemy'){
+   const blanks=[...board.querySelectorAll('.cell')].filter(x=>!x.dataset.piece);
+   blanks.sort((a,b)=>Math.abs(+a.dataset.row-0)-Math.abs(+b.dataset.row-0));
+   finishIllusion(blanks[0]||null);
+  }else{
+   chooseBlank('悪魔の幻覚（デーモンズイリュージョン）発動。',finishIllusion);
+  }
+  return {keepTurn:true};
+ }
+ if(label==='騎兵'&&attacker?.dataset.piece&&!knightStepUsed[team]){
+  knightStepUsed[team]=true;pendingExtraMove={team,uid:attacker.dataset.uid};
+  logBattle('闇夜の歩法。追加ディストーションを1回行えます。追加移動の完了後にターン終了。');return {keepTurn:true};
+ }
+ if(label==='携帯'&&attacker?.dataset.piece){
+  chooseBlank('悪魔の更新（ソフトウェアアップデート）発動。攻撃してきた駒の移動先を選択してください。',dest=>{
+   if(dest&&attacker.dataset.piece)transferPiece(attacker,dest);
+   logBattle('ソフトウェアアップデート完了。ターンを終了します。');finishAction(team);renderBattleStatus();
+  });return {keepTurn:true};
+ }
+ return {keepTurn:false};
+}
+function findPieceByIdentity(uid,group){const cells=[...board.querySelectorAll('.cell')].filter(x=>x.dataset.piece);return cells.find(x=>uid&&x.dataset.uid===uid)||cells.find(x=>group&&x.dataset.group===group)||null;}
+function syncGroupPulse(cell,value){const members=groupCells(cell);members.forEach(x=>{x.dataset.pulse=String(value);const b=x.querySelector('.pulse');if(b)b.textContent=String(value);});}
+function applyDamage(cell,amount){if(!cell?.dataset.piece||amount<=0)return;const current=Number(cell.dataset.pulse)||0,next=Math.max(0,current-amount);syncGroupPulse(cell,next);logBattle(`${cell.dataset.piece}のパルスが${amount}減少（${current}→${next}）。`);}
+function captureSnapshot(){
+ return {
+  cells:[...board.querySelectorAll('.cell')].map(cell=>({html:cell.innerHTML,className:cell.className,dataset:{...cell.dataset}})),
+  activeTeam,phase,turnNumber,battleBusy,gameOver,lastBoardSignature,sameBoardTurns,lastDistortionTeam,
+  pieceEffects:[...pieceEffects.entries()],knightStepUsed:{...knightStepUsed},pendingExtraMove:pendingExtraMove?{team:pendingExtraMove.team,uid:pendingExtraMove.cell?.dataset.uid||null}:null,
+  log:document.getElementById('battleLog').innerHTML,info:document.getElementById('info').innerHTML,
+  formationDescription:document.getElementById('formationDescription').innerHTML
+ };
+}
+function restoreSnapshot(snapshot){
+ restoringSnapshot=true;clearSelection();
+ const cells=[...board.querySelectorAll('.cell')];
+ cells.forEach((cell,i)=>{const state=snapshot.cells[i];cell.innerHTML=state.html;cell.className=state.className;Object.keys(cell.dataset).forEach(k=>delete cell.dataset[k]);Object.entries(state.dataset).forEach(([k,v])=>cell.dataset[k]=v);});
+ activeTeam=snapshot.activeTeam;phase=snapshot.phase;turnNumber=snapshot.turnNumber;battleBusy=false;gameOver=snapshot.gameOver;lastBoardSignature=snapshot.lastBoardSignature||'';sameBoardTurns=snapshot.sameBoardTurns||0;lastDistortionTeam=snapshot.lastDistortionTeam||null;
+ pieceEffects.clear();snapshot.pieceEffects.forEach(([k,v])=>pieceEffects.set(k,{...v}));knightStepUsed={...snapshot.knightStepUsed};
+ pendingExtraMove=null;if(snapshot.pendingExtraMove){const found=cells.find(c=>c.dataset.uid===snapshot.pendingExtraMove.uid);if(found)pendingExtraMove={team:snapshot.pendingExtraMove.team,cell:found};}
+ document.getElementById('battleLog').innerHTML=snapshot.log;document.getElementById('info').innerHTML=snapshot.info;document.getElementById('formationDescription').innerHTML=snapshot.formationDescription;
+ renderBattleStatus();restoringSnapshot=false;
+}
+function boardSignature(){
+ return [...board.querySelectorAll('.cell')].filter(c=>c.dataset.piece).map(c=>`${c.dataset.row},${c.dataset.col}:${c.dataset.piece}:${c.dataset.team}:${c.dataset.rebel==='true'?'R':'N'}`).sort().join('|');
+}
+function loseByUnfair(team,reason){
+ if(gameOver)return;
+ gameOver=true; battleBusy=false; clearSelection();
+ const winner=team==='player'?'enemy':'player';
+ logBattle(`アンフェアパニッシュメント：${reason}。${team==='player'?'プレイヤー':'AI'}の敗北。`);
+ document.getElementById('battleStatus').textContent=winner==='player'?'プレイヤー勝利':'AI勝利';
+}
+function ownHomeRows(team,row){return team==='player'?row>=6:row<=2;}
+function forbiddenDistortion(piece,team,to){
+ const r=Number(to.dataset.row),c=Number(to.dataset.col);
+ if(piece==='獄龍'&&ownHomeRows(team,r))return '炎獄回帰セズ';
+ if(piece==='大蛇'&&((r===0||r===SIZE-1)&&(c===0||c===SIZE-1)))return '塒擬き';
+ if(piece==='携帯'){
+  const sameColumn=[...board.querySelectorAll('.cell')].some(x=>x!==to&&x.dataset.piece==='携帯'&&x.dataset.team===team&&Number(x.dataset.col)===c);
+  if(sameColumn)return 'リンゴループ';
+ }
+ return null;
+}
+function finishFullTurn(){
+ const signature=boardSignature();
+ if(lastBoardSignature && signature===lastBoardSignature)sameBoardTurns++;
+ else sameBoardTurns=0;
+ lastBoardSignature=signature;
+ if(sameBoardTurns>=3){loseByUnfair(lastDistortionTeam||activeTeam,'盤面全体の配置が3ターン連続で同一');return;}
+}
+async function movePiece(from,to){
+ if(!from?.dataset.piece||!to||gameOver||battleBusy)return;
+ if(activeTeam!==from.dataset.team)return;
+ if(pendingExtraMove&&pendingExtraMove.team===from.dataset.team&&pendingExtraMove.uid!==from.dataset.uid)return;
+ if(isDisabled(from,'move')){logBattle('このピースは現在ディストーションできません。');return;}
+ const label=from.dataset.piece,team=from.dataset.team,targetLabel=to.dataset.piece;
+ if(targetLabel&&to.dataset.team===team){loseByUnfair(team,'自軍の駒が存在するアビスへのディストーション');return;}
+ // 合法手の事前ブロックは行わず、実行を試みた後に違反を判定する。
+ const legalTargets=getMoveTargets(+from.dataset.row,+from.dataset.col,label);
+ if(!legalTargets.includes(to)){
+  if(!targetLabel && to!==from){
+   if(!restoringSnapshot)undoHistory.push(captureSnapshot());
+   transferPiece(from,to); lastDistortionTeam=team;
+  }
+  loseByUnfair(team,'合法的でないディストーション');return;
+ }
+ if(turnNumber===1 && targetLabel){loseByUnfair(team,'イモータルファースト中の攻撃');return;}
+ if(targetLabel&&label==='闇核'){logBattle('悪魔の心臓（デーモンコア）は攻撃できません。ブランクアビスへの移動のみ可能です。');return;}
+ if(!restoringSnapshot)undoHistory.push(captureSnapshot());
+ if(targetLabel){
+  if(isDisabled(from,'catastrophe')){undoHistory.pop();logBattle('このピースは現在カタストロフィスキルを使用できません。');return;}
+  battleBusy=true;
+  clearSelection();
+  lastDistortionTeam=team;
+  const attackerUid=from.dataset.uid, attackerGroup=from.dataset.group;
+  const defenderUid=to.dataset.uid, defenderGroup=to.dataset.group;
+  const attackerSnapshot={pulse:Number(from.dataset.pulse)||0,label,uid:attackerUid,team};
+  const isCore=targetLabel==='闇核';
+  const findA=()=>findPieceByIdentity(attackerUid,attackerGroup);
+  const findD=()=>findPieceByIdentity(defenderUid,defenderGroup);
+  // 1. 通常攻撃は常に1パルス減少。
+  applyDamage(findD(),1);
+  // 2. 攻撃側の直接スキル。
+  let d=findD(), a=findA();
+  if(a&&d){
+   if(label==='双'||label==='子') applyDamage(d,1); // 通常攻撃に追加して1減少
+   if(label==='大蛇'){
+    if(Number(d.dataset.pulse)>0){applyDamage(d,1);syncGroupPulse(a,(Number(a.dataset.pulse)||0)+1);logBattle('愛の略奪。対象から1パルスを奪い、減少を反映してから自身に加算。');}
+   }
+   if(label==='亡者')logBattle('亡者の手。防御側の非移動ヴォイド解決後に強制カタルシス。');
+  }
+  // 3. 防御側の直接スキル。ノワールハンドのみ移動系ヴォイドを禁止。
+  d=findD();a=findA();
+  if(d&&a){
+   const isNH=label==='亡者';
+   const dl=d.dataset.piece;
+   if(dl==='永遠') {setEffect(a,'move',2);logBattle('終末の光。攻撃側は2ターン移動不能。');}
+   else if(dl==='騎兵'){applyDamage(a,1);logBattle('天への道連れ。攻撃側のパルスを1減少。');}
+   else if(dl==='双'||dl==='子'){setEffect(a,'catastrophe',2);logBattle('殺人中毒者。攻撃側のカタストロフィスキルを2ターン封印。');}
+   else if(dl==='亡者'){setEffect(a,'mode',3,'noir');logBattle('亡者の脚。攻撃側は3ターン亡者と同じ移動方法になる。');}
+   else if(dl==='獄龍'){
+    const own=Number(d.dataset.pulse)||0;
+    syncGroupPulse(a,own);logBattle(`海底火山。攻撃側のパルスを獄龍の発動時点の値（${own}）に変更。`);
+   }
+   else if(dl==='大蛇'&&a.dataset.rebel==='true'){
+    a.dataset.team=d.dataset.team;a.classList.remove('player','enemy');a.classList.add(d.dataset.team);a.dataset.rebel='true';logBattle('忠誠略奪。リベリオン済みの攻撃駒を即座に自軍化。');
+   }
+   // NH exception: allow all non-movement void skills above; block DI, TSG and IH.
+   if(isNH&&['闇核','田中','携帯'].includes(dl))logBattle('ノワールハンド特例により、移動系ヴォイドは発動しません。');
+   if(!isNH){
+    if(dl==='田中')forceRetreat(a);
+    if(dl==='闇核')logBattle('悪魔の幻覚。防御側の移動スキル処理でブランクアビスへ移動します。');
+   }
+  }
+  // 4. カタルシス。闇核はパルス0で即敗北。ノワールハンドはヴォイド後に必ず破壊。
+  d=findD();a=findA();
+  if(d&&Number(d.dataset.pulse)<=0){catharsisCell(d);}
+  if(label==='亡者'&&d?.dataset.piece)catharsisCell(d);
+  a=findA();if(a&&Number(a.dataset.pulse)<=0)catharsisCell(a);
+  checkVictory();
+  if(gameOver){battleBusy=false;clearSelection();renderBattleStatus();return;}
+  // 5. 攻撃側移動スキル。SUは攻撃駒を移動させる。アトランティスは敵軍全体。
+  a=findA();d=findD();
+  if(a&&label==='獄龍')pushAllEnemies(team);
+  if(a&&label==='田中'&&d?.dataset.piece)forceRetreat(d);
+  if(a&&label==='携帯'){
+   await chooseBlankAsync('悪魔の更新（ソフトウェアアップデート）。攻撃してきた携帯の移動先を選択してください。').then(dest=>{const now=findA();if(dest&&now)transferPiece(now,dest);});
+  }
+  // 6. 防御側移動スキル。DIはノワールハンド時には禁止。
+  d=findD();
+  if(d&&d.dataset.piece==='闇核'&&label!=='亡者'){
+   const dest=await chooseBlankAsync('悪魔の幻覚（デーモンズイリュージョン）。闇核の移動先を選択してください。');
+   const core=findD();if(dest&&core)transferPiece(core,dest);
+  }
+  // アイヒョン：自軍の携帯を1台だけ移動。対象選択のUIは後続改修対象。
+  d=findD();
+  if(d&&d.dataset.piece==='携帯'&&label!=='亡者'){
+   const ownPhones=[...board.querySelectorAll('.cell')].filter(x=>x.dataset.piece==='携帯'&&x.dataset.team===d.dataset.team);
+   if(ownPhones.length)logBattle('知の果実（アイヒョン）。自軍携帯の移動選択は次段階で実装します。');
+  }
+  // 対象がカタルシスまたはヴォイド等で元のアビスから移動した場合、攻撃側は元のアビスへ進む。
+  a=findA(); d=findD();
+  if(a && !to.dataset.piece && cellAt(+to.dataset.row,+to.dataset.col)===to){transferPiece(a,to);}
+  // 7. 騎兵の再移動。直接スキルで移動不能なら不発。BB中は再移動のみ可、再攻撃不可。
+  a=findA();
+  if(label==='騎兵'&&a&&!isDisabled(a,'move')&&!knightStepUsed[team]){
+   knightStepUsed[team]=true;pendingExtraMove={team,uid:attackerUid};battleBusy=false;clearSelection();
+   logBattle('闇夜の歩法。追加ディストーションを1回行えます。');renderBattleStatus();return;
+  }
+  battleBusy=false;clearSelection();if(!gameOver)finishAction(team);renderBattleStatus();return;
+ }
+ // 通常ディストーション
+ if(label==='双'||label==='子'){
+  const partner=twinPartner(+from.dataset.row,+from.dataset.col);if(!partner){undoHistory.pop();logBattle('双子の組を確認できないため移動できません。');return;}
+  if(to.dataset.piece||to===from||to===partner){undoHistory.pop();return;}
+  const group=from.dataset.group||partner.dataset.group;if(!group){undoHistory.pop();logBattle('双子の共有識別情報がありません。');return;}
+  transferPiece(partner,to);from.dataset.group=group;to.dataset.group=group;syncGroupPulse(from,Number(from.dataset.pulse)||2);
+ }else transferPiece(from,to);
+ lastDistortionTeam=team;
+ const forbidden=forbiddenDistortion(label,team,to);
+ if(forbidden){loseByUnfair(team,forbidden);return;}
+ clearSelection();
+ if(pendingExtraMove&&pendingExtraMove.team===team){pendingExtraMove=null;finishAction(team);}else finishAction(team);
+ renderBattleStatus();
+}
+function chooseBlankAsync(promptText){
+ return new Promise(resolve=>{
+  const blanks=[...board.querySelectorAll('.cell')].filter(x=>!x.dataset.piece);
+  if(!blanks.length){logBattle('移動可能なブランクアビスがありません。');resolve(null);return;}
+  info.innerHTML=promptText+'<br>移動先のブランクアビスを選択してください。';
+  const handler=e=>{const cell=e.currentTarget;if(cell.dataset.piece)return;blanks.forEach(b=>{b.classList.remove('move-target');b.removeEventListener('click',handler);});resolve(cell);};
+  blanks.forEach(b=>{b.classList.add('move-target');b.addEventListener('click',handler);});
+ });
+}
+function logBattle(message){const el=document.getElementById('battleLog');el.innerHTML=message+'<br>'+el.innerHTML;}
+function catharsisCell(cell){if(!cell?.dataset.piece)return;const label=cell.dataset.piece,group=cell.dataset.group,key=effectKey(cell);const members=group?groupCells(cell):[cell];pieceEffects.delete(key);members.forEach(x=>{x.classList.add('catharsis');x.innerHTML='';['piece','pulse','group','team','uid','rebel'].forEach(k=>delete x.dataset[k]);x.classList.remove('player','enemy','disabled-piece');});logBattle(`${label}にカタルシス発生。`);}
+function applyCatastrophe(attacker,defender,attackerSnapshot){
+ const a=attacker.dataset.piece;
+ // 各カタストロフィスキルの攻撃ダメージ。通常攻撃も必ず対象パルスを減らす。
+ const damage=(a==='双'||a==='子')?2:1;
+ applyDamage(defender,damage);
+ if(a==='亡者'){
+  logBattle('亡者の手。防御側ヴォイドの解決後、パルス残量に関係なく対象をカタルシスします。');
+ }else if(a==='大蛇'){
+  syncGroupPulse(attacker,(Number(attacker.dataset.pulse)||0)+1);
+  logBattle('愛の略奪。対象のパルスを1減らし、自身のパルスを1増加。');
+ }else if(a==='獄龍'){
+  pushAllEnemies(attacker.dataset.team);logBattle('幻の都市。相手の全駒を相手自身の陣営側へ1アビス移動。');
+ }else if(a==='田中'){
+  forceRetreat(defender);logBattle('田中さんガードが発動。');
+ }else if(a==='騎兵'){
+  logBattle('闇夜の歩法。攻撃後、同じ騎兵で追加ディストーションを1回行えます。');
+ }else if(a==='携帯'){
+  logBattle('悪魔の更新。攻撃してきた駒が生存していれば移動先を選択します。');
+ }else if(a==='双'||a==='子'){
+  logBattle('地獄の双鬼。対象のパルスを2減少。');
+ }
+}
+function applyVoid(defender,attacker,attackerSnapshot){
+ if(!defender?.dataset.piece||!attacker?.dataset.piece)return;
+ const d=defender.dataset.piece;
+ if(d==='永遠'){
+  setEffect(attacker,'move',2);logBattle('終末の光。攻撃側は2ターン移動できません。');
+ }else if(d==='騎兵'){
+  applyDamage(attacker,1);logBattle('天への道連れ。攻撃側のパルスを1減少。');
+ }else if(d==='双'||d==='子'){
+  setEffect(attacker,'catastrophe',2);logBattle('殺人中毒者。攻撃側は2ターン、カタストロフィスキルを使用できません。');
+ }else if(d==='亡者'){
+  setEffect(attacker,'mode',3,'noir');logBattle('亡者の脚。攻撃側は3ターン、亡者と同じ移動方法になります。');
+ }else if(d==='田中'){
+  forceRetreat(attacker);logBattle('田中さんガードが発動。');
+ }else if(d==='獄龍'){
+  // 攻撃を受ける直前に保存した獄龍自身のパルスを参照する。
+  const own=Number(defender.dataset.pulse)||0;syncGroupPulse(attacker,own);logBattle(`海底火山。攻撃側のパルスを獄龍の攻撃時点のパルス（${own}）に変更。`);
+ }else if(d==='大蛇'&&attacker.dataset.rebel==='true'){
+  attacker.dataset.team=defender.dataset.team;attacker.classList.remove('player','enemy');attacker.classList.add(defender.dataset.team);attacker.dataset.rebel='true';logBattle('忠誠略奪。攻撃してきたリベリオン済みの駒が即座に自軍化。');
+ }else if(d==='闇核'){
+  logBattle('悪魔の幻覚。ブランクアビスへの移動を開始。');
+ }
+}
+function pushAllEnemies(team){
+ // 幻の都市：相手駒を、それぞれの陣営から見た自陣方向へ1アビス進める。
+ // プレイヤー側の自陣は行8、敵側の自陣は行0。移動先の占有判定は効果発動時の盤面で行う。
+ const enemies=[...board.querySelectorAll('.cell')].filter(cell=>cell.dataset.piece&&cell.dataset.team!==team);
+ const occupied=new Set([...board.querySelectorAll('.cell')].filter(cell=>cell.dataset.piece).map(cell=>`${cell.dataset.row},${cell.dataset.col}`));
+ const handled=new Set();
+ enemies.forEach(cell=>{
+  if(handled.has(cell))return;
+  const group=cell.dataset.group;
+  const members=group?groupCells(cell):[cell];
+  members.forEach(m=>handled.add(m));
+  const dir=cell.dataset.team==='enemy'?-1:1;
+  const destinations=members.map(m=>cellAt(+m.dataset.row+dir,+m.dataset.col));
+  // 双子は2人とも移動できる場合に限り、一組として移動する。
+  if(destinations.some((dest,i)=>!dest||occupied.has(`${dest.dataset.row},${dest.dataset.col}`)))return;
+  members.forEach((member,i)=>transferPiece(member,destinations[i]));
+ });
+}
+function forceRetreat(cell){if(!cell?.dataset.piece)return;const r=+cell.dataset.row,c=+cell.dataset.col,step=cell.dataset.team==='enemy'?1:-1;for(let y=cell.dataset.team==='enemy'?0:8;y>=0&&y<SIZE;y+=step){const dest=cellAt(y,c);if(dest&&!dest.dataset.piece&&dest!==cell){transferPiece(cell,dest);return true;}}return false;}
+function checkVictory(){const pieces=[...board.querySelectorAll('.cell')].filter(x=>x.dataset.piece);for(const team of ['player','enemy']){const foes=pieces.filter(x=>x.dataset.team!==team);if(!foes.length||!foes.some(x=>x.dataset.piece==='闇核')){gameOver=true;logBattle(team==='player'?'プレイヤーの勝利！':'AIの勝利。');document.getElementById('battleStatus').textContent=team==='player'?'プレイヤー勝利':'AI勝利';return;}}}
+function finishAction(team){tickEffects(team);if(team==='player'){activeTeam='enemy';phase='punishment';knightStepUsed.enemy=false;setTimeout(runAI,450);}else{activeTeam='player';phase='punishment';turnNumber++;knightStepUsed.player=false;finishFullTurn();}}
+function renderBattleStatus(){document.getElementById('battleStatus').innerHTML=`${gameOver?'対局終了':activeTeam==='player'?'プレイヤー':'AI'}：パニッシュメントフェイズ<br>ターン ${turnNumber}`;}
+function runAI(){
+ if(gameOver||activeTeam!=='enemy')return;
+ battleBusy=true;let choices=[];
+ const own=[...board.querySelectorAll('.cell')].filter(x=>x.dataset.piece&&x.dataset.team==='enemy');
+ own.forEach(cell=>{
+  if(isDisabled(cell,'move'))return;
+  selectedPiece=cell;
+  const targets=getMoveTargets(+cell.dataset.row,+cell.dataset.col,cell.dataset.piece);
+  targets.forEach(t=>{
+   if(t.dataset.piece&&t.dataset.team==='enemy')return;
+   if(turnNumber===1&&t.dataset.piece)return;
+   if(t.dataset.piece&&isDisabled(cell,'catastrophe'))return;
+   const score=t.dataset.piece?100+(5-(Number(t.dataset.pulse)||0)):1;
+   choices.push({from:cell,to:t,score});
+  });
+ });
+ selectedPiece=null;
+ if(!choices.length){battleBusy=false;tickEffects('enemy');activeTeam='player';turnNumber++;knightStepUsed.player=false;finishFullTurn();renderBattleStatus();return;}
+ choices.sort((a,b)=>b.score-a.score);const best=choices.filter(x=>x.score===choices[0].score);const choice=best[Math.floor(Math.random()*best.length)];
+ battleBusy=false;movePiece(choice.from,choice.to);
+}
+
+let nextPieceGroup=1;
+function piecePulse(label){const p=destinyPieces.find(x=>x.short===label|| (label==='双'||label==='子')&&x.short==='双子');return p?.pulse??1;}
+function paintPiece(cell){
+ const label=cell.dataset.piece;if(!label)return;
+ const span=document.createElement('span');span.className='piece';
+ const face=document.createElement('span');face.className='piece-label';face.textContent=label;span.append(face);cell.append(span);
+ const badge=document.createElement('span');badge.className='pulse';badge.textContent=`${cell.dataset.pulse??piecePulse(label)}`;cell.append(badge);
+}
+function updatePulseBadges(group){
+ board.querySelectorAll('.cell').forEach(cell=>{if(cell.dataset.group===group){const badge=cell.querySelector('.pulse');if(badge)badge.textContent=cell.dataset.pulse;}});
+}
+function groupCells(cell){
+ if(!cell)return[];const group=cell.dataset.group;
+ if(group)return [...board.querySelectorAll('.cell')].filter(x=>x.dataset.group===group&&x.dataset.piece);
+ return [cell];
+}
+function showPieceInfo(cell){
+ const r=+cell.dataset.row,c=+cell.dataset.col,label=cell.dataset.piece;
+ const members=groupCells(cell),pulse=Number(cell.dataset.pulse??piecePulse(label));
+ info.innerHTML=`アビス座標：<strong>${ruby(rowNames[r],rowReadings[r])}・${ruby(colNames[c],colReadings[c])}</strong><br>存在：ディスティニーピース（${label}）<br>名称：${pieceNamesByShort[label]||'双星の双子（ツインオブ・ザ・ツインズ）'}<br>パルス：<strong>${pulse}</strong>${members.length>1?'<br>※双子は2人でパルスを共有します。':''}<br><span style="color:#ff7777">深紅に染まったアビスを選択するとディストーションする。</span>`;
+}
+function assignTwinGroups(){
+ const twins=[...board.querySelectorAll('.cell')].filter(x=>x.dataset.piece==='双');
+ twins.forEach(t=>{
+  if(t.dataset.group)return;
+  const r=+t.dataset.row,c=+t.dataset.col;
+  const partner=[[-1,0],[1,0],[0,-1],[0,1]].map(([dr,dc])=>cellAt(r+dr,c+dc)).find(x=>x?.dataset.piece==='子'&&!x.dataset.group);
+  if(partner){const id=`twin-${nextPieceGroup++}`;t.dataset.group=id;partner.dataset.group=id;t.dataset.pulse='2';partner.dataset.pulse='2';}
+ });
+}
+function randomFormationKey(){const keys=Object.keys(formations);return keys[Math.floor(Math.random()*keys.length)];}
+function placeFormation(key,team){
+ const f=formations[key];
+ f.pieces.forEach(([r,c,label])=>{
+  const rr=team==='enemy'?SIZE-1-r:r;
+  const cell=cellAt(rr,c);cell.dataset.piece=label;cell.dataset.team=team;cell.dataset.pulse=String(piecePulse(label));cell.dataset.uid=`piece-${nextPieceGroup++}`;
+  cell.classList.add(team);paintPiece(cell);
+ });
+ assignTwinGroups();
+ return f;
+}
+function startRandomGame(){
+ undoHistory.length=0;clearSelection();activeTeam='player';phase='punishment';turnNumber=1;gameOver=false;battleBusy=false;pieceEffects.clear();knightStepUsed={player:false,enemy:false};pendingExtraMove=null;lastBoardSignature='';sameBoardTurns=0;lastDistortionTeam=null;document.getElementById('battleLog').innerHTML='';
+ board.querySelectorAll('.cell').forEach(cell=>{cell.innerHTML='';cell.classList.remove('player','enemy','catharsis');['piece','pulse','group','team'].forEach(k=>delete cell.dataset[k]);});
+ const playerKey=document.getElementById('playerFormation').value,enemyKey=randomFormationKey();
+ const player=placeFormation(playerKey,'player');
+ const enemy=placeFormation(enemyKey,'enemy');
+ lastBoardSignature=boardSignature();
+ document.getElementById('formationDescription').innerHTML=`<strong>プレイヤー側：</strong>${player.name}（${player.type}）<br>${player.description}<br><br><strong>敵側：</strong>${enemy.name}（${enemy.type}）<br>${enemy.description}`;
+ info.innerHTML='両陣営のマイユニヴァースを展開。ディスティニーピースを選択せよ。';
+}
+document.getElementById('newGame').addEventListener('click',startRandomGame);
+document.getElementById('playerFormation').addEventListener('change',startRandomGame);
+
+const pieceSelect=document.getElementById('pieceSelect'),pieceInfo=document.getElementById('pieceInfo');
+destinyPieces.forEach((p,i)=>{const o=document.createElement('option');o.value=i;o.textContent=`${p.name}［${p.short}］`;pieceSelect.append(o)});
+pieceSelect.addEventListener('change',()=>{const p=destinyPieces[Number(pieceSelect.value)];if(!p){pieceInfo.textContent='ピースを選択すると、ルールブック由来のデータを表示します。';return;}pieceInfo.innerHTML=`<strong>${p.name}</strong>［${p.short}］<br>${p.role?`概要：${p.role}<br>`:''}移動：${p.move}<br>初期パルス：${p.pulse}<br>カタストロフィスキル：${p.catastrophe}<br>ヴォイドスキル：${p.void}`;});
+function coord(r,c){return `${rowNames[r]}・${colNames[c]}`}
+function ruby(name,reading){return `<ruby>${name}<rt>${reading}</rt></ruby>`}
+rowNames.forEach((n,i)=>{const e=document.createElement('span');e.innerHTML=ruby(n,rowReadings[i]);document.getElementById('leftAxis').append(e)});
+function syncAxisHeight(){document.getElementById('leftAxis').style.setProperty('--board-height',`${board.getBoundingClientRect().height}px`)}
+try{if(typeof window.ResizeObserver==='function'){const axisObserver=new window.ResizeObserver(syncAxisHeight);axisObserver.observe(board);}else{window.addEventListener('resize',syncAxisHeight,{passive:true});}}catch(error){window.addEventListener('resize',syncAxisHeight,{passive:true});}
+window.addEventListener('load',syncAxisHeight);
+colNames.forEach((n,i)=>{const e=document.createElement('span');e.innerHTML=ruby(n,colReadings[i]);document.getElementById('bottomAxis').append(e)});
+
+for(let r=0;r<SIZE;r++) for(let c=0;c<SIZE;c++){
+ const cell=document.createElement('div'); cell.className='cell'; cell.dataset.row=r; cell.dataset.col=c;
+ cell.addEventListener('click',()=>{
+  if(selected){
+   if(cell===selected){clearSelection();return;}
+   if(cell.dataset.piece&&cell.dataset.team===activeTeam){if(activeTeam==='player'&&!battleBusy&&!gameOver)selectPiece(cell);return;}
+   void movePiece(selected,cell);return;
+  }
+  if(cell.dataset.piece){if(cell.dataset.team!=='player'||activeTeam!=='player'||battleBusy||gameOver)return;if(pendingExtraMove&&pendingExtraMove.uid!==cell.dataset.uid)return;selectPiece(cell);return;}
+  clearSelection();
+  info.innerHTML=`アビス座標：<strong>${ruby(rowNames[r],rowReadings[r])}・${ruby(colNames[c],colReadings[c])}</strong><br>存在：ブランクアビス`;
+ });
+ board.append(cell);
+}
+
+document.getElementById('clear').addEventListener('click',()=>{clearSelection();info.textContent='ディスティニーピースを選択してください。';});
+document.getElementById('undo').addEventListener('click',()=>{if(!undoHistory.length){info.textContent='巻き戻し可能な記録はありません。';return;}const snapshot=undoHistory.pop();restoreSnapshot(snapshot);logBattle('直前の行動を巻き戻しました。');});
+try{startRandomGame();renderBattleStatus();syncAxisHeight();}catch(error){console.error('初期配置エラー:',error);const status=document.getElementById('info');if(status)status.textContent='初期配置に失敗しました。ページを再読み込みしてください。';}
+</script></body></html>

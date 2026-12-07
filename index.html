@@ -81,7 +81,7 @@ button,select,.cell{ touch-action:manipulation; }
 
 /* Skill activation cut-ins */
 #skillCutin{position:fixed;z-index:1000;inset:0;display:grid;place-items:center;padding:18px;pointer-events:none;opacity:0;visibility:hidden}
-#skillCutin.visible{visibility:visible;animation:cutinVeil 3s ease both}
+#skillCutin.visible{visibility:visible;animation:cutinVeil 2.5s ease both}
 #skillCutin .cutin-card{width:min(720px,100%);position:relative;overflow:hidden;padding:clamp(18px,4vw,32px);text-align:center;background:linear-gradient(110deg,#09070df2,#22152df2 58%,#09070df2);border-block:2px solid #d8ad5c;box-shadow:0 0 0 1px #000,0 0 55px #8e183faa}
 #skillCutin.void .cutin-card{border-color:#a8d9ec;box-shadow:0 0 0 1px #000,0 0 55px #267ab0aa}
 #skillCutin .cutin-card:before,#skillCutin .cutin-card:after{content:"";position:absolute;inset:0 auto 0;width:42%;background:linear-gradient(105deg,transparent,#ffffff1c,transparent);transform:translateX(-140%) skewX(-18deg);animation:cutinSlash .62s ease-out}
@@ -461,6 +461,9 @@ async function movePiece(from,to){
  if(!from?.dataset.piece||!to||gameOver||battleBusy)return;
  const team=from.dataset.team,label=from.dataset.piece;
  if(activeTeam!==team)return;
+ if(team==='enemy'&&forbiddenDistortion(label,team,to)){
+  battleBusy=false;logBattle(`【敵AI回避】禁忌「${forbiddenDistortion(label,team,to)}」に触れるため、その手を破棄した。`);finishAction(team);return;
+ }
  if(pendingExtraMove&&pendingExtraMove.team===team&&pendingExtraMove.uid!==from.dataset.uid)return;
  if(isDisabled(from,'move')){logBattle(`【ディストーション封鎖】${label}は終末の鎖に縛られている。`);return;}
  const targetLabel=to.dataset.piece;
@@ -616,7 +619,7 @@ function playNextSkillCutin(){
  document.getElementById('cutinTitle').textContent=item.skillName;
  document.getElementById('cutinEffect').textContent=item.detail;
  panel.setAttribute('aria-hidden','false');panel.classList.add('visible');
- skillCutinTimer=setTimeout(()=>{panel.classList.remove('visible');panel.setAttribute('aria-hidden','true');skillCutinTimer=setTimeout(playNextSkillCutin,110);},3000);
+ skillCutinTimer=setTimeout(()=>{panel.classList.remove('visible');panel.setAttribute('aria-hidden','true');skillCutinTimer=setTimeout(playNextSkillCutin,110);},2500);
 }
 function logBattle(message){const el=document.getElementById('battleLog');const row=document.createElement('div'),glyph=document.createElement('span'),text=document.createElement('span');row.className='battle-message';glyph.className='log-glyph';glyph.textContent='◆';text.textContent=message;row.append(glyph,text);el.prepend(row);queueSkillCutin(message);}
 function catharsisCell(cell,capturedBy=cell?.dataset?.team==='player'?'enemy':'player'){
@@ -719,6 +722,8 @@ function renderBattleStatus(){if(gameOver)return;document.getElementById('battle
 function aiMoveTriggersUnfairLoss(from,to){
  if(!from?.dataset.piece||!to)return true;
  if(forbiddenDistortion(from.dataset.piece,'enemy',to))return true;
+ // 携帯の攻撃スキルで相手に移動先を選ばせるとき、AI携帯が禁忌位置へ送られる可能性を除外。
+ if(from.dataset.piece==='携帯'&&to.dataset.piece&&availableBlankCells().some(blank=>forbiddenDistortion('携帯','enemy',blank)))return true;
  // 田中さんのヴォイドでAI駒が強制後退したときも、着地点の禁忌を事前に避ける。
  if(to.dataset.piece==='田中'){
   const retreat=cellAt(SIZE-1,+from.dataset.col);

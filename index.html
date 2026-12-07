@@ -81,7 +81,7 @@ button,select,.cell{ touch-action:manipulation; }
 
 /* Skill activation cut-ins */
 #skillCutin{position:fixed;z-index:1000;inset:0;display:grid;place-items:center;padding:18px;pointer-events:none;opacity:0;visibility:hidden}
-#skillCutin.visible{visibility:visible;animation:cutinVeil 2.5s ease both}
+#skillCutin.visible{visibility:visible;animation:cutinVeil 2s ease both}
 #skillCutin .cutin-card{width:min(720px,100%);position:relative;overflow:hidden;padding:clamp(18px,4vw,32px);text-align:center;background:linear-gradient(110deg,#09070df2,#22152df2 58%,#09070df2);border-block:2px solid #d8ad5c;box-shadow:0 0 0 1px #000,0 0 55px #8e183faa}
 #skillCutin.void .cutin-card{border-color:#a8d9ec;box-shadow:0 0 0 1px #000,0 0 55px #267ab0aa}
 #skillCutin .cutin-card:before,#skillCutin .cutin-card:after{content:"";position:absolute;inset:0 auto 0;width:42%;background:linear-gradient(105deg,transparent,#ffffff1c,transparent);transform:translateX(-140%) skewX(-18deg);animation:cutinSlash .62s ease-out}
@@ -300,9 +300,14 @@ function transferPiece(from,to){
  logBattle(`【ディストーション】${label}、${origin}より${destination}へ次元転移。`);
  return true;
 }
+function distortionTrace(piece,from,to){
+ const start=from?.dataset?.row!==undefined?coord(+from.dataset.row,+from.dataset.col):'座標不明';
+ const end=to?.dataset?.row!==undefined?coord(+to.dataset.row,+to.dataset.col):'座標不明';
+ return `${piece}［${start}→${end}］`;
+}
 function checkedDistortion(from,to,reason='スキルによるディストーション'){
  if(!from?.dataset.piece||!to||to.dataset.piece)return false;
- const label=from.dataset.piece,team=from.dataset.team;
+ const label=from.dataset.piece,team=from.dataset.team,trace=distortionTrace(label,from,to);
  if(label==='双'||label==='子'){
   const partner=twinPartner(+from.dataset.row,+from.dataset.col);
   const partnerTo=partner&&twinDestinations(from,to,partner).find(x=>(!x.dataset.piece||x===from||x===partner)&&x!==to);
@@ -311,7 +316,7 @@ function checkedDistortion(from,to,reason='スキルによるディストーシ�
  }
  if(!transferPiece(from,to))return false;
  const taboo=forbiddenDistortion(label,team,to);
- if(taboo){loseByUnfair(team,`${reason}で魔の禁忌「${taboo}」に触れた`);return false;}
+ if(taboo){loseByUnfair(team,`${trace}のディストーションで魔の禁忌「${taboo}」に触れた（${reason}）。`);return false;}
  return !checkVictory();
 }
 function moveTwinTogether(first,firstTo,second,secondTo,reason='双子のディストーション'){
@@ -319,6 +324,7 @@ function moveTwinTogether(first,firstTo,second,secondTo,reason='双子のディ�
  if((firstTo.dataset.piece&&firstTo!==first&&firstTo!==second)||(secondTo.dataset.piece&&secondTo!==first&&secondTo!==second)||firstTo===secondTo)return false;
  const team=first.dataset.team;
  const group=first.dataset.group||second.dataset.group,pulse=first.dataset.pulse;
+ const moveTraces=[distortionTrace(first.dataset.piece,first,firstTo),distortionTrace(second.dataset.piece,second,secondTo)];
  const one={html:first.innerHTML,data:{...first.dataset},className:first.className};
  const two={html:second.innerHTML,data:{...second.dataset},className:second.className};
  [first,second].forEach(cell=>{cell.innerHTML='';['piece','team','pulse','group','rebel','uid'].forEach(k=>delete cell.dataset[k]);cell.classList.remove('player','enemy','disabled-piece');});
@@ -330,9 +336,9 @@ function moveTwinTogether(first,firstTo,second,secondTo,reason='双子のディ�
  if(group){firstTo.dataset.group=secondTo.dataset.group=group;syncGroupPulse(firstTo,Number(pulse)||2);}
  paintStatus(firstTo);paintStatus(secondTo);
  logBattle(`【双子のディストーション】${firstTo.dataset.piece}を軸に相方を90度回転。${reason}`);
- for(const [piece,dest] of [[firstTo,firstTo],[secondTo,secondTo]]){
-  const taboo=forbiddenDistortion(piece.dataset.piece,team,dest);
-  if(taboo){loseByUnfair(team,`${reason}で魔の禁忌「${taboo}」に触れた`);return false;}
+ for(const [i,piece] of [firstTo,secondTo].entries()){
+  const taboo=forbiddenDistortion(piece.dataset.piece,team,piece);
+  if(taboo){loseByUnfair(team,`${moveTraces[i]}のディストーションで魔の禁忌「${taboo}」に触れた（${reason}）。`);return false;}
  }
  return !checkVictory();
 }
@@ -459,7 +465,7 @@ function finishFullTurn(){
 }
 async function movePiece(from,to){
  if(!from?.dataset.piece||!to||gameOver||battleBusy)return;
- const team=from.dataset.team,label=from.dataset.piece;
+ const team=from.dataset.team,label=from.dataset.piece,trace=distortionTrace(label,from,to);
  if(activeTeam!==team)return;
  if(team==='enemy'&&forbiddenDistortion(label,team,to)){
   battleBusy=false;logBattle(`【敵AI回避】禁忌「${forbiddenDistortion(label,team,to)}」に触れるため、その手を破棄した。`);finishAction(team);return;
@@ -467,16 +473,16 @@ async function movePiece(from,to){
  if(pendingExtraMove&&pendingExtraMove.team===team&&pendingExtraMove.uid!==from.dataset.uid)return;
  if(isDisabled(from,'move')){logBattle(`【ディストーション封鎖】${label}は終末の鎖に縛られている。`);return;}
  const targetLabel=to.dataset.piece;
- if(targetLabel&&to.dataset.team===team){loseByUnfair(team,'己のディスティニーピースが立つアビスへ歪みを強行した');return;}
+ if(targetLabel&&to.dataset.team===team){loseByUnfair(team,`${trace}で味方の${to.dataset.piece}が立つマスへのディストーションを強行した`);return;}
  // ブラッド・ブラッドによる封印中は、通常攻撃を含め一切攻撃できない。
  if(targetLabel&&isDisabled(from,'catastrophe')){logBattle('【ヴォイド封印】ブラッド・ブラッドがカタストロフィスキルを封じた。魂撃は闇に呑まれた。');return;}
  const legal=getMoveTargets(+from.dataset.row,+from.dataset.col,label);
  if(!legal.includes(to)){
   // 禁忌の候補は隠さず、実行後に敗北を確定させる。
   if(!targetLabel&&to!==from){if(!restoringSnapshot)undoHistory.push(captureSnapshot());transferPiece(from,to);lastDistortionTeam=team;}
-  loseByUnfair(team,'定められた軌跡を外れてディストーションを強行した');return;
+  loseByUnfair(team,`${trace}で定められた軌跡を外れてディストーションを強行した`);return;
  }
- if(turnNumber===1&&targetLabel){loseByUnfair(team,'イモータルファーストの戒律を破り、初巡に魂撃を放った');return;}
+ if(turnNumber===1&&targetLabel){loseByUnfair(team,`${trace}で初巡の攻撃を強行し、イモータルファーストの戒律を破った`);return;}
  if(targetLabel&&label==='闇核'){logBattle('【権能不在】デーモンコアにカタストロフィスキルは存在しない。ブランクアビスへディストーションせよ。');return;}
  const catastropheEnabled=!isDisabled(from,'catastrophe');
  if(!restoringSnapshot)undoHistory.push(captureSnapshot());
@@ -497,7 +503,7 @@ async function movePiece(from,to){
    if(!moveTwinTogether(from,to,partner,partnerDest,'双子のディストーション')){battleBusy=false;return;}
   }else transferPiece(from,to);
   const forbidden=forbiddenDistortion(label,team,to);
-  if(forbidden){loseByUnfair(team,`魔の禁忌「${forbidden}」に触れた`);return;}
+  if(forbidden){loseByUnfair(team,`${trace}のディストーションで魔の禁忌「${forbidden}」に触れた`);return;}
   if(pendingExtraMove&&pendingExtraMove.team===team){pendingExtraMove=null;}
   finish();return;
  }
@@ -579,7 +585,7 @@ async function movePiece(from,to){
  // 防御側スキル後、対象が元のアビスを離れた/カタルシスした場合のみ攻撃駒が進出。
  a=findA();
  if(a&&!to.dataset.piece){
-  const taboo=forbiddenDistortion(label,team,to);if(taboo){loseByUnfair(team,taboo);return;}
+  const trace=distortionTrace(label,a,to),taboo=forbiddenDistortion(label,team,to);if(taboo){loseByUnfair(team,`${trace}の攻撃後進出で魔の禁忌「${taboo}」に触れた`);return;}
   if(label==='双'||label==='子'){
    const pair=twinPartner(+a.dataset.row,+a.dataset.col);
    const partnerDest=pair?twinDestinations(a,to,pair).find(x=>(!x.dataset.piece||x===a||x===pair)&&x!==to):null;
@@ -607,7 +613,7 @@ function queueSkillCutin(message){
  const skillName=detail.match(/^([^。！：:]+[）)])(?:。|：|:|$)/)?.[1]||((match[1].startsWith('カタストロフィ')&&detail.includes('へ魂撃'))?'魂撃顕現':detail.split(/[。！]/)[0]);
  queueCutin({isVoid,skillName:skillName||'魂撃顕現',detail});
 }
-function queueTurnCutin(team){queueCutin({isTurn:true,skillName:team==='player'?'我が意志、アビスを裂く':'宿敵の思考が深淵を侵す',detail:`${team==='player'?'己':'宿敵'}のパニッシュメントフェイズ。第${turnNumber}巡、次の一手が命運を揺らす。`});}
+function queueTurnCutin(team){clearCutins();queueCutin({isTurn:true,skillName:team==='player'?'我が意志、アビスを裂く':'宿敵の思考が深淵を侵す',detail:`${team==='player'?'己':'宿敵'}のパニッシュメントフェイズ。第${turnNumber}巡、次の一手が命運を揺らす。`});}
 function clearCutins(){skillCutinQueue.length=0;if(skillCutinTimer)clearTimeout(skillCutinTimer);skillCutinTimer=null;skillCutinRunning=false;const panel=document.getElementById('skillCutin');panel.classList.remove('visible','void','turn');panel.setAttribute('aria-hidden','true');}
 function playNextSkillCutin(){
  const item=skillCutinQueue.shift(),panel=document.getElementById('skillCutin');
@@ -619,7 +625,7 @@ function playNextSkillCutin(){
  document.getElementById('cutinTitle').textContent=item.skillName;
  document.getElementById('cutinEffect').textContent=item.detail;
  panel.setAttribute('aria-hidden','false');panel.classList.add('visible');
- skillCutinTimer=setTimeout(()=>{panel.classList.remove('visible');panel.setAttribute('aria-hidden','true');skillCutinTimer=setTimeout(playNextSkillCutin,110);},2500);
+ skillCutinTimer=setTimeout(()=>{panel.classList.remove('visible');panel.setAttribute('aria-hidden','true');skillCutinTimer=setTimeout(playNextSkillCutin,110);},2000);
 }
 function logBattle(message){const el=document.getElementById('battleLog');const row=document.createElement('div'),glyph=document.createElement('span'),text=document.createElement('span');row.className='battle-message';glyph.className='log-glyph';glyph.textContent='◆';text.textContent=message;row.append(glyph,text);el.prepend(row);queueSkillCutin(message);}
 function catharsisCell(cell,capturedBy=cell?.dataset?.team==='player'?'enemy':'player'){
@@ -671,7 +677,7 @@ function pushAllEnemies(team){
  // 禁忌判定は一斉移動後の盤面で行い、同時に退避した携帯同士を誤検出しない。
  for(const {to,state} of moves){
   const taboo=forbiddenDistortion(state.data.piece,state.data.team,to);
-  if(taboo){loseByUnfair(state.data.team,`幻の都市で禁忌「${taboo}」に抵触`);return;}
+  if(taboo){const trace=`${state.data.piece}［${coord(+state.data.row,+state.data.col)}→${coord(+to.dataset.row,+to.dataset.col)}］`;loseByUnfair(state.data.team,`${trace}で幻の都市による強制ディストーションが魔の禁忌「${taboo}」に抵触`);return;}
  }
  checkVictory();
 }

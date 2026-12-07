@@ -176,8 +176,8 @@ function clearSelection(){
  selected=null;selectedPiece=null;
 }
 function cellAt(r,c){return r>=0&&r<SIZE&&c>=0&&c<SIZE?board.querySelector(`.cell[data-row="${r}"][data-col="${c}"]`):null;}
-function addTarget(list,r,c){
- const cell=cellAt(r,c), origin=selectedPiece;
+function addTarget(list,r,c,origin=selectedPiece){
+ const cell=cellAt(r,c);
  if(cell&&(!cell.dataset.piece||(origin&&cell.dataset.team!==origin.dataset.team))&&!list.includes(cell))list.push(cell);
 }
 function twinPartner(r,c){
@@ -207,14 +207,14 @@ function getMoveTargets(r,c,label){
    if(a&&twinDestinations(origin,a,partner).some(b=>!b.dataset.piece||b===origin||b===partner)&&(!a.dataset.piece||a.dataset.team!==origin.dataset.team))targets.push(a);
    return targets;
   }
-  addTarget(targets,r+dr,c);return targets;
+  addTarget(targets,r+dr,c,origin);return targets;
  }
  if(label==='闇核'){
   // 闇核は任意のブランクアビスへ移動できるが、攻撃はできない。
   for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++){const cell=cellAt(y,x);if(cell&&!cell.dataset.piece)targets.push(cell);}
  }else if(label==='永遠')return targets;
  else if(label==='騎兵'){
-  for(const d of [-1,1]){addTarget(targets,r+d,c);for(let dx=-1;dx<=1;dx++)addTarget(targets,r+2*d,c+dx);}
+  for(const d of [-1,1]){addTarget(targets,r+d,c,origin);for(let dx=-1;dx<=1;dx++)addTarget(targets,r+2*d,c+dx,origin);}
  }else if(label==='双'||label==='子'){
   const partner=twinPartner(r,c);
   if(partner){
@@ -224,14 +224,14 @@ function getMoveTargets(r,c,label){
     if(first&&twinDestinations(origin,first,partner).some(second=>(!second.dataset.piece||second===origin||second===partner)&&second!==first)&&(!first.dataset.piece||first.dataset.team!==origin.dataset.team))targets.push(first);
    }
   }
- }else if(label==='亡者')addTarget(targets,r+(origin?.dataset.team==='enemy'?1:-1),c);
- else if(label==='田中'){for(let x=0;x<SIZE;x++)if(x!==c)addTarget(targets,r,x);}
+ }else if(label==='亡者')addTarget(targets,r+(origin?.dataset.team==='enemy'?1:-1),c,origin);
+ else if(label==='田中'){for(let x=0;x<SIZE;x++)if(x!==c)addTarget(targets,r,x,origin);}
  else if(label==='獄龍'){
   for(const [dr,dc] of [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]])for(let n=1;n<=3;n++){const t=cellAt(r+dr*n,c+dc*n);if(!t)break;if(t.dataset.piece){if(t.dataset.team!==origin.dataset.team)targets.push(t);break;}targets.push(t);}
  }else if(label==='大蛇'){
-  for(const [dr,dc] of [[-1,-1],[-1,1],[-2,0],[-3,-1],[-3,1],[1,-1],[1,1],[2,0],[3,-1],[3,1]])addTarget(targets,r+dr,c+dc);
+  for(const [dr,dc] of [[-1,-1],[-1,1],[-2,0],[-3,-1],[-3,1],[1,-1],[1,1],[2,0],[3,-1],[3,1]])addTarget(targets,r+dr,c+dc,origin);
  }else if(label==='携帯'){
-  for(let dr=-2;dr<=2;dr++)for(let dc=-1;dc<=1;dc++)if(dr!==0||dc!==0)addTarget(targets,r+dr,c+dc);
+  for(let dr=-2;dr<=2;dr++)for(let dc=-1;dc<=1;dc++)if(dr!==0||dc!==0)addTarget(targets,r+dr,c+dc,origin);
  }
  return targets;
 }

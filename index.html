@@ -81,7 +81,7 @@ button,select,.cell{ touch-action:manipulation; }
 
 /* Skill activation cut-ins */
 #skillCutin{position:fixed;z-index:1000;inset:0;display:grid;place-items:center;padding:18px;pointer-events:none;opacity:0;visibility:hidden}
-#skillCutin.visible{visibility:visible;animation:cutinVeil 1.5s ease both}
+#skillCutin.visible{visibility:visible;animation:cutinVeil 3s ease both}
 #skillCutin .cutin-card{width:min(720px,100%);position:relative;overflow:hidden;padding:clamp(18px,4vw,32px);text-align:center;background:linear-gradient(110deg,#09070df2,#22152df2 58%,#09070df2);border-block:2px solid #d8ad5c;box-shadow:0 0 0 1px #000,0 0 55px #8e183faa}
 #skillCutin.void .cutin-card{border-color:#a8d9ec;box-shadow:0 0 0 1px #000,0 0 55px #267ab0aa}
 #skillCutin .cutin-card:before,#skillCutin .cutin-card:after{content:"";position:absolute;inset:0 auto 0;width:42%;background:linear-gradient(105deg,transparent,#ffffff1c,transparent);transform:translateX(-140%) skewX(-18deg);animation:cutinSlash .62s ease-out}
@@ -612,7 +612,7 @@ function playNextSkillCutin(){
  document.getElementById('cutinTitle').textContent=item.skillName;
  document.getElementById('cutinEffect').textContent=item.detail;
  panel.setAttribute('aria-hidden','false');panel.classList.add('visible');
- skillCutinTimer=setTimeout(()=>{panel.classList.remove('visible');panel.setAttribute('aria-hidden','true');skillCutinTimer=setTimeout(playNextSkillCutin,110);},1500);
+ skillCutinTimer=setTimeout(()=>{panel.classList.remove('visible');panel.setAttribute('aria-hidden','true');skillCutinTimer=setTimeout(playNextSkillCutin,110);},3000);
 }
 function logBattle(message){const el=document.getElementById('battleLog');const row=document.createElement('div'),glyph=document.createElement('span'),text=document.createElement('span');row.className='battle-message';glyph.className='log-glyph';glyph.textContent='◆';text.textContent=message;row.append(glyph,text);el.prepend(row);queueSkillCutin(message);}
 function catharsisCell(cell,capturedBy=cell?.dataset?.team==='player'?'enemy':'player'){
@@ -864,7 +864,7 @@ document.getElementById('playAgain').addEventListener('click',()=>{startRandomGa
 const pieceSelect=document.getElementById('pieceSelect'),pieceInfo=document.getElementById('pieceInfo');
 destinyPieces.forEach((p,i)=>{const o=document.createElement('option');o.value=i;o.textContent=`${p.name}［${p.short}］`;pieceSelect.append(o)});
 pieceSelect.addEventListener('change',()=>{const p=destinyPieces[Number(pieceSelect.value)];if(!p){pieceInfo.textContent='運命の駒を選べ。封じられた権能が顕現する。';return;}pieceInfo.innerHTML=`<strong>${p.name}</strong>［${p.short}］<br>${p.role?`因果：${p.role}<br>`:''}ディストーション：${p.move}<br>初期パルス：${p.pulse}<br>カタストロフィスキル：${p.catastrophe}<br>ヴォイドスキル：${p.void}`;});
-const termPairs=[['己のパニッシュメントフェイズ','自分の手番'],['宿敵のパニッシュメントフェイズ','相手の手番'],['敵のパニッシュメントフェイズ','相手の手番'],['リベリオンを行う','持ち駒を打つ'],['リベリオンでは','持ち駒を打つときは'],['リベリオンで','持ち駒を打って'],['リベリオンの','持ち駒を打つときの'],['パルスが0になるとカタルシス','耐久値が0になると駒を取られ、持ち駒になる'],['カタルシスされる','取られて持ち駒になる'],['カタルシスされた','取られて持ち駒になった'],['パニッシュメントフェイズ','手番'],['リベリオン済み','打った'],['リベリオンした','打った'],['リベリオンする','持ち駒を打つ'],['リベリオン','駒を打つ'],['アンフェアパニッシュメント','反則負け'],['カタストロフィスキル','攻撃スキル'],['ヴォイドスキル','防御スキル'],['ディスティニーピース','駒'],['マイユニヴァース','初期配置'],['ディストーション','移動'],['デーモンコア','王将'],['パルス','耐久値'],['カタルシス','撃破'],['処刑台','持ち駒置き場'],['ブランクアビス','空きマス'],['パニッシュメント','手番'],['魔の禁忌','禁じ手'],['心臓を捧げる','投了'],['最後の審判','王手'],['ギルティマジック','詰み'],['敵圏','相手の移動範囲'],['アビス','マス'],['デモチェス','ゲーム'],['サクリファイス','プレイヤー'],['宿敵','相手'],['己','自分'],['闇核','王将'],['捕獲','駒を取る'],['勝利','勝ち']].sort((a,b)=>b[0].length-a[0].length);
+const termPairs=[['己のパニッシュメントフェイズ','自分の手番'],['宿敵のパニッシュメントフェイズ','相手の手番'],['敵のパニッシュメントフェイズ','相手の手番'],['リベリオンを行う','持ち駒を打つ'],['リベリオンでは','持ち駒を打つときは'],['リベリオンで','持ち駒を打って'],['リベリオンの','持ち駒を打つときの'],['パルスが0になるとカタルシス','耐久値が0になると駒を取られ、持ち駒になる'],['カタルシスされる','取られて持ち駒になる'],['カタルシスされた','取られて持ち駒になった'],['パニッシュメントフェイズ','手番'],['リベリオン済み','打った'],['リベリオンした','打った'],['リベリオンする','持ち駒を打つ'],['リベリオン','駒を打つ'],['アンフェアパニッシュメント','反則負け'],['カタストロフィスキル','攻撃スキル'],['ヴォイドスキル','防御スキル'],['ディスティニーピース','駒'],['マイユニヴァース','初期配置'],['ディストーション','移動'],['デーモンコア','闇核'],['パルス','耐久値'],['カタルシス','撃破'],['処刑台','持ち駒置き場'],['ブランクアビス','空きマス'],['パニッシュメント','手番'],['魔の禁忌','禁じ手'],['心臓を捧げる','投了'],['最後の審判','王手'],['ギルティマジック','詰み'],['敵圏','相手の移動範囲'],['アビス','マス'],['デモチェス','ゲーム'],['サクリファイス','プレイヤー'],['宿敵','相手'],['己','自分'],['闇核','闇核（心臓の駒）'],['捕獲','駒を取る'],['勝利','勝ち']].sort((a,b)=>b[0].length-a[0].length);
 const termLookup=new Map(termPairs),termOriginals=new WeakMap();let termTranslationEnabled=false;
 const termPattern=new RegExp(termPairs.map(([plain])=>plain.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
 function replaceWithDemonTerms(text){return text.replace(termPattern,plain=>termLookup.get(plain)||plain);}

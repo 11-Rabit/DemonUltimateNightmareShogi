@@ -369,8 +369,9 @@ function loseByUnfair(team,reason){
  if(gameOver)return;
  gameOver=true; battleBusy=false; clearSelection();clearRebellionSelection();renderExecutionStands();
  const winner=team==='player'?'enemy':'player';
- logBattle(`【アンフェアパニッシュメント発令】${reason}。己の命運はここで潰えた。`);
- document.getElementById('battleStatus').textContent=winner==='player'?'己の勝利':'敵の勝利';
+ const loserLabel=team==='player'?'己':'宿敵',winnerLabel=winner==='player'?'己':'宿敵';
+ logBattle(`【アンフェアパニッシュメント発令】${loserLabel}が禁忌を犯した（${reason}）。${winnerLabel}の勝利が刻まれた。`);
+ document.getElementById('battleStatus').textContent=`${winnerLabel}の勝利──命運確定`;
  document.getElementById('playAgain').hidden=false;
 }
 function ownHomeRows(team,row){return team==='player'?row>=6:row<=2;}
@@ -434,13 +435,16 @@ function rebelEntry(entry,anchor,team,automatic=false,partnerCell=null){
  if(!targets){if(automatic)return false;loseByUnfair(team,'双子を隣接していないアビスへリベリオンしようとした');return false;}
  if(!restoringSnapshot)undoHistory.push(captureSnapshot());
  const stand=executionStands[team],index=stand.indexOf(entry);if(index<0)return false;stand.splice(index,1);
+ const taboo=targets.map((cell,i)=>forbiddenRebellion(entry.members[i].piece,team,cell)).find(Boolean);
+ if(taboo){
+  if(automatic&&team==='enemy')return false;
+  renderExecutionStands();loseByUnfair(team,`リベリオンで禁忌「${taboo}」に抵触`);return false;
+ }
  const group=entry.members.length===2?`twin-${nextPieceGroup++}`:null;
  targets.forEach((cell,i)=>{
   const member=entry.members[i];cell.dataset.piece=member.piece;cell.dataset.team=team;cell.dataset.pulse=String(member.pulse);cell.dataset.uid=`piece-${nextPieceGroup++}`;cell.dataset.rebel='true';
   if(group)cell.dataset.group=group;cell.classList.remove('catharsis','catharsis-shatter','disabled-piece','player','enemy');cell.querySelectorAll('.shard').forEach(shard=>shard.remove());cell.classList.add(team,'rebel-arrival');paintPiece(cell);paintStatus(cell);setTimeout(()=>cell.classList.remove('rebel-arrival'),1200);
  });
- const taboo=targets.map((cell,i)=>forbiddenRebellion(entry.members[i].piece,team,cell)).find(Boolean);
- if(taboo){renderExecutionStands();loseByUnfair(team,`リベリオンで禁忌「${taboo}」に抵触`);return false;}
  lastDistortionTeam=team;clearRebellionSelection();renderExecutionStands();logBattle(`【リベリオン発動】${entry.members.map(m=>m.piece).join('・')}の魂を呼び戻した。`);
  if(checkVictory())return true;
  if(!automatic)finishAction(team);
@@ -712,7 +716,16 @@ function finishAction(team){
  }
 }
 function renderBattleStatus(){if(gameOver)return;document.getElementById('battleStatus').innerHTML=`${activeTeam==='player'?'己':'敵'}のパニッシュメントフェイズ<br>第${turnNumber}巡`;renderExecutionStands();}
-function runAI(){
+function aiMoveTriggersUnfairLoss(from,to){
+ if(!from?.dataset.piece||!to)return true;
+ if(forbiddenDistortion(from.dataset.piece,'enemy',to))return true;
+ // 田中さんのヴォイドでAI駒が強制後退したときも、着地点の禁忌を事前に避ける。
+ if(to.dataset.piece==='田中'){
+  const retreat=cellAt(SIZE-1,+from.dataset.col);
+  if(retreat&&retreat!==from&&(!retreat.dataset.piece||retreat===from)&&forbiddenDistortion(from.dataset.piece,'enemy',retreat))return true;
+ }
+ return false;
+}function runAI(){
  if(gameOver||activeTeam!=='enemy')return;
  battleBusy=true;const choices=[];
  const valueOf=cell=>{
@@ -740,9 +753,8 @@ function runAI(){
    if(t.dataset.piece&&isDisabled(cell,'catastrophe'))return;
    if(turnNumber===1&&t.dataset.piece)return;
    if(t.dataset.piece&&cell.dataset.piece==='闇核')return;
-   const taboo=forbiddenDistortion(cell.dataset.piece,'enemy',t);
-   // AIは禁じ手を自発的に選ばず、合法手のみを実行する。
-   if(taboo)return;
+   // 禁じ手と、田中さんの防御権能でAIが禁じ手位置へ押し戻される手を候補から除外。
+   if(aiMoveTriggersUnfairLoss(cell,t))return;
    let score=0;
    const progress=(+t.dataset.row-(+cell.dataset.row));
    score+=progress*1.8;
